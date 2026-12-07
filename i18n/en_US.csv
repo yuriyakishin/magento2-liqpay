@@ -1,0 +1,63 @@
+Payment was not completed. Please try again.,Payment was not completed. Please try again.
+Your payment is being confirmed. We will email you as soon as the order is paid.,Your payment is being confirmed. We will email you as soon as the order is paid.
+We received your payment after the order was canceled. Please contact us: we will refund the payment or restore the order. Do not pay again.,We received your payment after the order was canceled. Please contact us: we will refund the payment or restore the order. Do not pay again.
+The LiqPay callback is empty.,The LiqPay callback is empty.
+The LiqPay callback data is invalid.,The LiqPay callback data is invalid.
+The LiqPay callback does not match any order.,The LiqPay callback does not match any order.
+This order cannot be paid online.,This order cannot be paid online.
+"Order #%1, %2","Order #%1, %2"
+"LiqPay sandbox keys start with ""sandbox_"". Copy the test keys from your LiqPay account.","LiqPay sandbox keys start with ""sandbox_"". Copy the test keys from your LiqPay account."
+This is a LiqPay sandbox key. Enter it in the sandbox key fields and enable Sandbox Mode.,This is a LiqPay sandbox key. Enter it in the sandbox key fields and enable Sandbox Mode.
+Card,Card
+Privat24,Privat24
+Apple Pay,Apple Pay
+Google Pay,Google Pay
+QR code,QR code
+Instant installments (PrivatBank),Instant installments (PrivatBank)
+Payment in parts (PrivatBank),Payment in parts (PrivatBank)
+Cash,Cash
+Invoice by email,Invoice by email
+SHA3-256 (recommended),SHA3-256 (recommended)
+SHA-1 (older LiqPay accounts),SHA-1 (older LiqPay accounts)
+The refund can be made online from a credit memo only.,The refund can be made online from a credit memo only.
+The order is being processed. Please try again later.,The order is being processed. Please try again later.
+LiqPay reported a test (sandbox) payment for the live keys: no money was received. The order is not paid.,LiqPay reported a test (sandbox) payment for the live keys: no money was received. The order is not paid.
+LiqPay payment failed: %1.,LiqPay payment failed: %1.
+LiqPay reports that payment %1 was refunded. Create a credit memo offline if needed.,LiqPay reports that payment %1 was refunded. Create a credit memo offline if needed.
+LiqPay payment status: %1.,LiqPay payment status: %1.
+Paid in LiqPay after the order was canceled (payment ID %1). Refund the payment in LiqPay or create the order again.,Paid in LiqPay after the order was canceled (payment ID %1). Refund the payment in LiqPay or create the order again.
+"LiqPay reported %1 %2 (payment ID %3), the order total is %4 %5. The order was not marked as paid.","LiqPay reported %1 %2 (payment ID %3), the order total is %4 %5. The order was not marked as paid."
+Sandbox payment: no money received.,Sandbox payment: no money received.
+The customer returned from LiqPay without paying. The order was canceled.,The customer returned from LiqPay without paying. The order was canceled.
+LiqPay refused the status request: %1,LiqPay refused the status request: %1
+LiqPay returned an unexpected response.,LiqPay returned an unexpected response.
+LiqPay refused the refund: %1,LiqPay refused the refund: %1
+LiqPay keys are not configured.,LiqPay keys are not configured.
+LiqPay is not reachable. Please try again later.,LiqPay is not reachable. Please try again later.
+LiqPay data is not valid base64.,LiqPay data is not valid base64.
+LiqPay data is not valid JSON.,LiqPay data is not valid JSON.
+Redirecting to LiqPay...,Redirecting to LiqPay...
+Continue to LiqPay,Continue to LiqPay
+You will be redirected to LiqPay to complete the payment.,You will be redirected to LiqPay to complete the payment.
+(Sandbox),(Sandbox)
+LiqPay,LiqPay
+Enabled,Enabled
+Title,Title
+Public Key,Public Key
+Private Key,Private Key
+Sandbox Mode,Sandbox Mode
+Test payments with the sandbox keys: no money is charged. Turn off before going live.,Test payments with the sandbox keys: no money is charged. Turn off before going live.
+Sandbox Public Key,Sandbox Public Key
+"Starts with ""sandbox_"".","Starts with ""sandbox_""."
+Sandbox Private Key,Sandbox Private Key
+Signature Algorithm,Signature Algorithm
+Keep SHA3-256 unless LiqPay support asks for SHA-1.,Keep SHA3-256 unless LiqPay support asks for SHA-1.
+Payment Types,Payment Types
+Leave empty to use the settings of your LiqPay account.,Leave empty to use the settings of your LiqPay account.
+Payment from Applicable Countries,Payment from Applicable Countries
+Payment from Specific Countries,Payment from Specific Countries
+Minimum Order Total,Minimum Order Total
+Maximum Order Total,Maximum Order Total
+Debug,Debug
+Logs LiqPay responses and callbacks to var/log/yu_liqpay.log. Connection errors are always logged. Keys and card data are never logged.,Logs LiqPay responses and callbacks to var/log/yu_liqpay.log. Connection errors are always logged. Keys and card data are never logged.
+Sort Order,Sort Order

@@ -1,0 +1,46 @@
+{
+    "name": "yu-dev/module-liqpay",
+    "description": "LiqPay payments for Magento 2: the LiqPay checkout page, signed callbacks, automatic invoices and online refunds.",
+    "type": "magento2-module",
+    "keywords": [
+        "magento",
+        "magento2",
+        "liqpay",
+        "privatbank",
+        "payment",
+        "ukraine"
+    ],
+    "authors": [
+        {
+            "name": "Yuriy Akishin",
+            "email": "yuriy.akishin@gmail.com",
+            "homepage": "https://github.com/yuriyakishin"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/yuriyakishin/magento2-liqpay/issues",
+        "source": "https://github.com/yuriyakishin/magento2-liqpay"
+    },
+    "require": {
+        "php": ">=8.1",
+        "magento/framework": ">=103.0.6",
+        "magento/module-checkout": "*",
+        "magento/module-config": "*",
+        "magento/module-directory": "*",
+        "magento/module-payment": "*",
+        "magento/module-quote": "*",
+        "magento/module-sales": "*",
+        "magento/module-store": "*"
+    },
+    "license": [
+        "MIT"
+    ],
+    "autoload": {
+        "files": [
+            "registration.php"
+        ],
+        "psr-4": {
+            "Yu\\LiqPay\\": ""
+        }
+    }
+}

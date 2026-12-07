@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <payment>
+            <yu_liqpay>
+                <model>Yu\LiqPay\Model\Gateway\Facade</model>
+                <payment_action>sale</payment_action>
+                <is_gateway>1</is_gateway>
+                <can_initialize>1</can_initialize>
+                <can_use_checkout>1</can_use_checkout>
+                <can_use_internal>0</can_use_internal>
+                <can_refund>1</can_refund>
+                <can_refund_partial_per_invoice>1</can_refund_partial_per_invoice>
+                <!-- a redirect URL also stops core from sending the order email before payment -->
+                <order_place_redirect_url>liqpay/checkout/redirect</order_place_redirect_url>
+                <active>0</active>
+                <title>LiqPay</title>
+                <public_key/>
+                <private_key backend_model="Magento\Config\Model\Config\Backend\Encrypted"/>
+                <sandbox>0</sandbox>
+                <sandbox_public_key/>
+                <sandbox_private_key backend_model="Magento\Config\Model\Config\Backend\Encrypted"/>
+                <signature_algorithm>sha3-256</signature_algorithm>
+                <paytypes/>
+                <allowspecific>0</allowspecific>
+                <debug>0</debug>
+            </yu_liqpay>
+        </payment>
+    </default>
+</config>

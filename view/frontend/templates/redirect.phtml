@@ -1,0 +1,28 @@
+<?php
+/**
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ */
+
+/** @var \Yu\LiqPay\Api\Data\CheckoutFormInterface|null $form */
+$form = $block->getData('checkout_form');
+if (!$form) {
+    return;
+}
+?>
+<form id="yu-liqpay-form" method="post" accept-charset="utf-8"
+      action="<?= $escaper->escapeUrl($form->getAction()) ?>">
+    <input type="hidden" name="data" value="<?= $escaper->escapeHtmlAttr($form->getData()) ?>">
+    <input type="hidden" name="signature" value="<?= $escaper->escapeHtmlAttr($form->getSignature()) ?>">
+    <p><?= $escaper->escapeHtml(__('Redirecting to LiqPay...')) ?></p>
+    <button type="submit" class="action primary">
+        <span><?= $escaper->escapeHtml(__('Continue to LiqPay')) ?></span>
+    </button>
+</form>
+<?= /* @noEscape */ $secureRenderer->renderTag(
+    'script',
+    [],
+    "document.getElementById('yu-liqpay-form').submit();",
+    false
+) ?>

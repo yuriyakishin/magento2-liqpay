@@ -1,0 +1,63 @@
+Payment was not completed. Please try again.,Оплата не завершена. Попробуйте ещё раз.
+Your payment is being confirmed. We will email you as soon as the order is paid.,"Оплата подтверждается. Мы отправим письмо, как только заказ будет оплачен."
+We received your payment after the order was canceled. Please contact us: we will refund the payment or restore the order. Do not pay again.,Мы получили вашу оплату уже после отмены заказа. Свяжитесь с нами: мы вернём деньги или восстановим заказ. Не оплачивайте повторно.
+The LiqPay callback is empty.,Callback от LiqPay пустой.
+The LiqPay callback data is invalid.,Данные callback от LiqPay некорректны.
+The LiqPay callback does not match any order.,Callback от LiqPay не соответствует ни одному заказу.
+This order cannot be paid online.,Этот заказ нельзя оплатить онлайн.
+"Order #%1, %2","Заказ №%1, %2"
+"LiqPay sandbox keys start with ""sandbox_"". Copy the test keys from your LiqPay account.","Тестовые ключи LiqPay начинаются с ""sandbox_"". Скопируйте тестовые ключи из кабинета LiqPay."
+This is a LiqPay sandbox key. Enter it in the sandbox key fields and enable Sandbox Mode.,Это тестовый ключ LiqPay. Введите его в поля тестовых ключей и включите Sandbox Mode.
+Card,Карта
+Privat24,Приват24
+Apple Pay,Apple Pay
+Google Pay,Google Pay
+QR code,QR-код
+Instant installments (PrivatBank),Мгновенная рассрочка (ПриватБанк)
+Payment in parts (PrivatBank),Оплата частями (ПриватБанк)
+Cash,Наличные
+Invoice by email,Счёт на email
+SHA3-256 (recommended),SHA3-256 (рекомендуется)
+SHA-1 (older LiqPay accounts),SHA-1 (старые аккаунты LiqPay)
+The refund can be made online from a credit memo only.,Онлайн-возврат возможен только из credit memo.
+The order is being processed. Please try again later.,Заказ сейчас обрабатывается. Попробуйте позже.
+LiqPay reported a test (sandbox) payment for the live keys: no money was received. The order is not paid.,LiqPay сообщил о тестовой (sandbox) оплате для боевых ключей: деньги не поступили. Заказ не оплачен.
+LiqPay payment failed: %1.,Оплата LiqPay не прошла: %1.
+LiqPay reports that payment %1 was refunded. Create a credit memo offline if needed.,"LiqPay сообщает, что платёж %1 возвращён. При необходимости создайте credit memo офлайн."
+LiqPay payment status: %1.,Статус платежа LiqPay: %1.
+Paid in LiqPay after the order was canceled (payment ID %1). Refund the payment in LiqPay or create the order again.,Оплачено в LiqPay после отмены заказа (ID платежа %1). Верните платёж в LiqPay или создайте заказ заново.
+"LiqPay reported %1 %2 (payment ID %3), the order total is %4 %5. The order was not marked as paid.","LiqPay сообщил о %1 %2 (ID платежа %3), сумма заказа — %4 %5. Заказ не отмечен как оплаченный."
+Sandbox payment: no money received.,Тестовая оплата (sandbox): деньги не поступили.
+The customer returned from LiqPay without paying. The order was canceled.,Покупатель вернулся с LiqPay без оплаты. Заказ отменён.
+LiqPay refused the status request: %1,LiqPay отклонил запрос статуса: %1
+LiqPay returned an unexpected response.,LiqPay вернул неожиданный ответ.
+LiqPay refused the refund: %1,LiqPay отклонил возврат: %1
+LiqPay keys are not configured.,Ключи LiqPay не настроены.
+LiqPay is not reachable. Please try again later.,LiqPay недоступен. Попробуйте позже.
+LiqPay data is not valid base64.,Данные LiqPay — некорректный base64.
+LiqPay data is not valid JSON.,Данные LiqPay — некорректный JSON.
+Redirecting to LiqPay...,Переход на LiqPay...
+Continue to LiqPay,Перейти к LiqPay
+You will be redirected to LiqPay to complete the payment.,Для оплаты вы будете перенаправлены на LiqPay.
+(Sandbox),(тестовый режим)
+LiqPay,LiqPay
+Enabled,Включено
+Title,Название
+Public Key,Публичный ключ
+Private Key,Приватный ключ
+Sandbox Mode,Тестовый режим (Sandbox)
+Test payments with the sandbox keys: no money is charged. Turn off before going live.,Тестовые оплаты с sandbox-ключами: деньги не списываются. Выключите перед запуском.
+Sandbox Public Key,Тестовый публичный ключ
+"Starts with ""sandbox_"".","Начинается с ""sandbox_""."
+Sandbox Private Key,Тестовый приватный ключ
+Signature Algorithm,Алгоритм подписи
+Keep SHA3-256 unless LiqPay support asks for SHA-1.,"Оставьте SHA3-256, если поддержка LiqPay не просит SHA-1."
+Payment Types,Способы оплаты
+Leave empty to use the settings of your LiqPay account.,"Оставьте пустым, чтобы использовать настройки кабинета LiqPay."
+Payment from Applicable Countries,Оплата из разрешённых стран
+Payment from Specific Countries,Оплата из выбранных стран
+Minimum Order Total,Минимальная сумма заказа
+Maximum Order Total,Максимальная сумма заказа
+Debug,Отладка
+Logs LiqPay responses and callbacks to var/log/yu_liqpay.log. Connection errors are always logged. Keys and card data are never logged.,Записывает ответы и callback LiqPay в var/log/yu_liqpay.log. Ошибки связи записываются всегда. Ключи и данные карт не записываются никогда.
+Sort Order,Порядок сортировки

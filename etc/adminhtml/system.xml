@@ -1,0 +1,103 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="payment">
+            <group id="yu_liqpay" translate="label" type="text" sortOrder="100"
+                   showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>LiqPay</label>
+                <field id="active" translate="label" type="select" sortOrder="10"
+                       showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>Enabled</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="title" translate="label" type="text" sortOrder="20"
+                       showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Title</label>
+                </field>
+                <field id="public_key" translate="label" type="text" sortOrder="30"
+                       showInDefault="1" showInWebsite="1">
+                    <label>Public Key</label>
+                    <backend_model>Yu\LiqPay\Model\Config\Backend\PublicKey</backend_model>
+                </field>
+                <field id="private_key" translate="label" type="obscure" sortOrder="40"
+                       showInDefault="1" showInWebsite="1">
+                    <label>Private Key</label>
+                    <backend_model>Yu\LiqPay\Model\Config\Backend\PrivateKey</backend_model>
+                </field>
+                <field id="sandbox" translate="label comment" type="select" sortOrder="50"
+                       showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>Sandbox Mode</label>
+                    <comment>Test payments with the sandbox keys: no money is charged. Turn off before going live.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="sandbox_public_key" translate="label comment" type="text" sortOrder="52"
+                       showInDefault="1" showInWebsite="1">
+                    <label>Sandbox Public Key</label>
+                    <comment>Starts with "sandbox_".</comment>
+                    <backend_model>Yu\LiqPay\Model\Config\Backend\PublicKey</backend_model>
+                    <depends>
+                        <field id="sandbox">1</field>
+                    </depends>
+                </field>
+                <field id="sandbox_private_key" translate="label comment" type="obscure" sortOrder="54"
+                       showInDefault="1" showInWebsite="1">
+                    <label>Sandbox Private Key</label>
+                    <comment>Starts with "sandbox_".</comment>
+                    <backend_model>Yu\LiqPay\Model\Config\Backend\PrivateKey</backend_model>
+                    <depends>
+                        <field id="sandbox">1</field>
+                    </depends>
+                </field>
+                <field id="signature_algorithm" translate="label comment" type="select" sortOrder="60"
+                       showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>Signature Algorithm</label>
+                    <comment>Keep SHA3-256 unless LiqPay support asks for SHA-1.</comment>
+                    <source_model>Yu\LiqPay\Model\Config\Source\SignatureAlgorithm</source_model>
+                </field>
+                <field id="paytypes" translate="label comment" type="multiselect" sortOrder="70"
+                       showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>Payment Types</label>
+                    <comment>Leave empty to use the settings of your LiqPay account.</comment>
+                    <source_model>Yu\LiqPay\Model\Config\Source\PayType</source_model>
+                    <can_be_empty>1</can_be_empty>
+                </field>
+                <field id="allowspecific" translate="label" type="allowspecific" sortOrder="80"
+                       showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>Payment from Applicable Countries</label>
+                    <source_model>Magento\Payment\Model\Config\Source\Allspecificcountries</source_model>
+                </field>
+                <field id="specificcountry" translate="label" type="multiselect" sortOrder="90"
+                       showInDefault="1" showInWebsite="1">
+                    <label>Payment from Specific Countries</label>
+                    <source_model>Magento\Directory\Model\Config\Source\Country</source_model>
+                    <can_be_empty>1</can_be_empty>
+                    <depends>
+                        <field id="allowspecific">1</field>
+                    </depends>
+                </field>
+                <field id="min_order_total" translate="label" type="text" sortOrder="100"
+                       showInDefault="1" showInWebsite="1">
+                    <label>Minimum Order Total</label>
+                    <validate>validate-number validate-zero-or-greater</validate>
+                </field>
+                <field id="max_order_total" translate="label" type="text" sortOrder="110"
+                       showInDefault="1" showInWebsite="1">
+                    <label>Maximum Order Total</label>
+                    <validate>validate-number validate-zero-or-greater</validate>
+                </field>
+                <field id="debug" translate="label comment" type="select" sortOrder="120"
+                       showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>Debug</label>
+                    <comment>Logs LiqPay responses and callbacks to var/log/yu_liqpay.log. Connection errors are always logged. Keys and card data are never logged.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="sort_order" translate="label" type="text" sortOrder="130"
+                       showInDefault="1" showInWebsite="1">
+                    <label>Sort Order</label>
+                    <frontend_class>validate-number</frontend_class>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>
