@@ -61,3 +61,22 @@ Maximum Order Total,Maximum Order Total
 Debug,Debug
 Logs LiqPay responses and callbacks to var/log/yu_liqpay.log. Connection errors are always logged. Keys and card data are never logged.,Logs LiqPay responses and callbacks to var/log/yu_liqpay.log. Connection errors are always logged. Keys and card data are never logged.
 Sort Order,Sort Order
+The order was canceled before your payment was confirmed. Nothing was charged: the blocked amount will be released. You can place the order again.,The order was canceled before your payment was confirmed. Nothing was charged: the blocked amount will be released. You can place the order again.
+Charge at once,Charge at once
+"Block funds, charge when an invoice is created","Block funds, charge when an invoice is created"
+LiqPay is updating this order. Please try again in a minute.,LiqPay is updating this order. Please try again in a minute.
+"Only funds blocked in LiqPay can be charged online, once per order. Use ""Capture Offline"".","Only funds blocked in LiqPay can be charged online, once per order. Use ""Capture Offline""."
+LiqPay funds can be charged online from an invoice only.,LiqPay funds can be charged online from an invoice only.
+"The LiqPay payment status is ""%1"": the funds are no longer blocked and were not released.","The LiqPay payment status is ""%1"": the funds are no longer blocked and were not released."
+"LiqPay blocked %1 %2 (payment ID %3), the order total is %4 %5. The order was not authorized.","LiqPay blocked %1 %2 (payment ID %3), the order total is %4 %5. The order was not authorized."
+"LiqPay blocked %1 %2 (payment ID %3). Charge it by %4: create an invoice with ""Capture Online"". Cancel the order to release the funds.","LiqPay blocked %1 %2 (payment ID %3). Charge it by %4: create an invoice with ""Capture Online"". Cancel the order to release the funds."
+"LiqPay charged %1 %2 of the blocked funds in the LiqPay account (payment ID %3); the order total is %4 %5. Create an invoice for the charged items with ""Capture Offline"".","LiqPay charged %1 %2 of the blocked funds in the LiqPay account (payment ID %3); the order total is %4 %5. Create an invoice for the charged items with ""Capture Offline""."
+LiqPay released the blocked funds (payment ID %1). The order can no longer be charged online.,LiqPay released the blocked funds (payment ID %1). The order can no longer be charged online.
+LiqPay blocked funds after the order was canceled (payment ID %1) and they could not be released: %2 Another attempt is made automatically; otherwise the card's bank releases them in 7-10 days.,LiqPay blocked funds after the order was canceled (payment ID %1) and they could not be released: %2 Another attempt is made automatically; otherwise the card's bank releases them in 7-10 days.
+LiqPay blocked funds after the order was canceled (payment ID %1). The funds were released.,LiqPay blocked funds after the order was canceled (payment ID %1). The funds were released.
+The LiqPay charge request has no order or amount.,The LiqPay charge request has no order or amount.
+LiqPay refused to charge the blocked funds: %1,LiqPay refused to charge the blocked funds: %1
+Payment Action,Payment Action
+"""Block funds"": LiqPay blocks the amount on the customer's card; it is charged when you create an invoice with ""Capture Online"" and released when you cancel the order. Charge within 7 days: then the card's bank may release the block. Applies to new orders.","""Block funds"": LiqPay blocks the amount on the customer's card; it is charged when you create an invoice with ""Capture Online"" and released when you cancel the order. Charge within 7 days: then the card's bank may release the block. Applies to new orders."
+"The LiqPay payment status is ""%1"": the funds are no longer blocked and were not charged.","The LiqPay payment status is ""%1"": the funds are no longer blocked and were not charged."
+Funds Blocked,Funds Blocked

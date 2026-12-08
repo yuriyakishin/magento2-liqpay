@@ -6,8 +6,14 @@ namespace Yu\LiqPay\Test\Unit\Model;
 
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\ObjectManager\TMapFactory;
 use Magento\Framework\Serialize\Serializer\Json;
 use Magento\Framework\UrlInterface;
+use Magento\Payment\Gateway\Data\OrderAdapterInterface;
+use Magento\Payment\Gateway\Data\PaymentDataObject;
+use Magento\Payment\Gateway\Data\PaymentDataObjectFactoryInterface;
+use Magento\Payment\Gateway\Request\BuilderComposite;
+use Magento\Payment\Gateway\Request\BuilderInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\Order;
 use Magento\Sales\Model\Order\Payment;
@@ -20,6 +26,13 @@ use Yu\LiqPay\Api\Data\CheckoutFormInterfaceFactory;
 use Yu\LiqPay\Model\CheckoutFormProvider;
 use Yu\LiqPay\Model\Config;
 use Yu\LiqPay\Model\Data\CheckoutForm;
+use Yu\LiqPay\Model\Gateway\Request\ExpiredDateBuilder;
+use Yu\LiqPay\Model\Gateway\Request\LanguageBuilder;
+use Yu\LiqPay\Model\Gateway\Request\PaymentDataBuilder;
+use Yu\LiqPay\Model\Gateway\Request\PayTypesBuilder;
+use Yu\LiqPay\Model\Gateway\Request\SandboxBuilder;
+use Yu\LiqPay\Model\Gateway\Request\UrlsBuilder;
+use Yu\LiqPay\Model\Gateway\SubjectReader;
 use Yu\LiqPay\Model\PaymentInfo;
 use Yu\LiqPay\Service\Signature;
 
@@ -31,8 +44,11 @@ class CheckoutFormProviderTest extends TestCase
     private Order&MockObject $order;
     private Payment&MockObject $payment;
     private Config&MockObject $config;
+    private LoggerInterface&MockObject $logger;
     private Signature $signature;
     private CheckoutFormProvider $provider;
+    /** @var BuilderInterface[] */
+    private array $builders;
     /** @var array<string, mixed> */
     private array $paymentInfo = [PaymentInfo::SANDBOX => true];
     private string $locale = 'uk_UA';
@@ -51,8 +67,6 @@ class CheckoutFormProviderTest extends TestCase
         $this->order->method('getOrderCurrencyCode')->willReturn('UAH');
         $this->order->method('getIncrementId')->willReturn('000000042');
         $this->order->method('getCreatedAt')->willReturn('2026-12-05 10:00:00');
-        $orderRepository = $this->createMock(OrderRepositoryInterface::class);
-        $orderRepository->method('get')->with(self::ORDER_ID)->willReturn($this->order);
 
         $this->config = $this->createMock(Config::class);
         $this->config->method('getPublicKey')
@@ -64,8 +78,8 @@ class CheckoutFormProviderTest extends TestCase
 
         $scopeConfig = $this->createMock(ScopeConfigInterface::class);
         $scopeConfig->method('getValue')->willReturnCallback(fn (string $path) => match ($path) {
-            CheckoutFormProvider::XML_PATH_PENDING_LIFETIME => '480',
-            CheckoutFormProvider::XML_PATH_LOCALE => $this->locale,
+            ExpiredDateBuilder::XML_PATH_PENDING_LIFETIME => '480',
+            LanguageBuilder::XML_PATH_LOCALE => $this->locale,
             default => null,
         });
         $store = $this->createMock(Store::class);
@@ -74,20 +88,20 @@ class CheckoutFormProviderTest extends TestCase
         $storeManager->method('getStore')->with(self::STORE_ID)->willReturn($store);
         $urlBuilder = $this->createMock(UrlInterface::class);
         $urlBuilder->method('getUrl')->willReturnCallback(fn (string $route) => 'https://shop.test/' . $route . '/');
-        $formFactory = $this->createMock(CheckoutFormInterfaceFactory::class);
-        $formFactory->method('create')->willReturnCallback(fn () => new CheckoutForm());
 
+        $subjectReader = new SubjectReader();
+        // same list and order as etc/di.xml
+        $this->builders = [
+            'payment' => new PaymentDataBuilder($this->config, $storeManager, $subjectReader),
+            'language' => new LanguageBuilder($scopeConfig, $subjectReader),
+            'urls' => new UrlsBuilder($urlBuilder, $subjectReader),
+            'expired_date' => new ExpiredDateBuilder($scopeConfig, $subjectReader),
+            'paytypes' => new PayTypesBuilder($this->config, $subjectReader),
+            'sandbox' => new SandboxBuilder($subjectReader),
+        ];
+        $this->logger = $this->createMock(LoggerInterface::class);
         $this->signature = new Signature(new Json());
-        $this->provider = new CheckoutFormProvider(
-            $orderRepository,
-            $this->config,
-            $this->signature,
-            $formFactory,
-            $scopeConfig,
-            $storeManager,
-            $urlBuilder,
-            $this->createMock(LoggerInterface::class)
-        );
+        $this->provider = $this->providerFor($this->order, $this->builders);
     }
 
     public function testSandboxFormIsSignedWithSandboxKeys(): void
@@ -137,6 +151,59 @@ class CheckoutFormProviderTest extends TestCase
         ));
     }
 
+    public function testParameterAddedByAnotherBuilderIsSigned(): void
+    {
+        $extra = $this->createMock(BuilderInterface::class);
+        $extra->method('build')->willReturn(['rro_info' => ['delivery_emails' => ['buyer@example.com']]]);
+
+        $form = $this->providerFor($this->order, $this->builders + ['extra' => $extra])
+            ->getByOrderId(self::ORDER_ID);
+        $params = $this->signature->decode($form->getData());
+
+        $this->assertSame(['delivery_emails' => ['buyer@example.com']], $params['rro_info']);
+        $this->assertSame('000000042', $params['order_id']);
+        $this->assertTrue($this->signature->verify(
+            $form->getData(),
+            $form->getSignature(),
+            'sandbox_priv',
+            Config::ALGORITHM_SHA3_256
+        ));
+    }
+
+    public function testBuilderSeesPaymentAndOrder(): void
+    {
+        $extra = $this->createMock(BuilderInterface::class);
+        $extra->expects($this->once())->method('build')
+            ->with($this->callback(fn (array $subject) => $subject[SubjectReader::ORDER] === $this->order
+                && $subject[SubjectReader::PAYMENT]->getPayment() === $this->payment))
+            ->willReturn([]);
+
+        $this->providerFor($this->order, ['extra' => $extra])->getByOrderId(self::ORDER_ID);
+    }
+
+    public function testFailingBuilderIsLoggedAndRefused(): void
+    {
+        $broken = $this->createMock(BuilderInterface::class);
+        $broken->method('build')->willThrowException(new \RuntimeException('broken'));
+        $this->logger->expects($this->once())->method('error');
+
+        $this->expectException(LocalizedException::class);
+        $this->expectExceptionMessage('This order cannot be paid online.');
+
+        $this->providerFor($this->order, $this->builders + ['broken' => $broken])->getByOrderId(self::ORDER_ID);
+    }
+
+    public function testBuilderMessageForCustomerIsKept(): void
+    {
+        $refusing = $this->createMock(BuilderInterface::class);
+        $refusing->method('build')->willThrowException(new LocalizedException(__('Custom reason.')));
+
+        $this->expectException(LocalizedException::class);
+        $this->expectExceptionMessage('Custom reason.');
+
+        $this->providerFor($this->order, ['refusing' => $refusing])->getByOrderId(self::ORDER_ID);
+    }
+
     public function testOtherMethodIsRefused(): void
     {
         $payment = $this->createMock(Payment::class);
@@ -147,7 +214,7 @@ class CheckoutFormProviderTest extends TestCase
 
         $this->expectException(LocalizedException::class);
 
-        $this->providerFor($order)->getByOrderId(self::ORDER_ID);
+        $this->providerFor($order, $this->builders)->getByOrderId(self::ORDER_ID);
     }
 
     public function testOrderNotAwaitingPaymentIsRefused(): void
@@ -158,7 +225,7 @@ class CheckoutFormProviderTest extends TestCase
 
         $this->expectException(LocalizedException::class);
 
-        $this->providerFor($order)->getByOrderId(self::ORDER_ID);
+        $this->providerFor($order, $this->builders)->getByOrderId(self::ORDER_ID);
     }
 
     public function testUnsupportedCurrencyIsRefused(): void
@@ -170,51 +237,47 @@ class CheckoutFormProviderTest extends TestCase
 
         $this->expectException(LocalizedException::class);
 
-        $this->providerFor($order)->getByOrderId(self::ORDER_ID);
+        $this->providerFor($order, $this->builders)->getByOrderId(self::ORDER_ID);
     }
 
     public function testMissingKeysAreRefused(): void
     {
-        $config = $this->createMock(Config::class);
-        $config->method('getPublicKey')->willReturn(null);
-        $orderRepository = $this->createMock(OrderRepositoryInterface::class);
-        $orderRepository->method('get')->willReturn($this->order);
-        $provider = new CheckoutFormProvider(
-            $orderRepository,
-            $config,
-            $this->signature,
-            $this->createMock(CheckoutFormInterfaceFactory::class),
-            $this->createMock(ScopeConfigInterface::class),
-            $this->createMock(StoreManagerInterface::class),
-            $this->createMock(UrlInterface::class),
-            $this->createMock(LoggerInterface::class)
-        );
+        $this->config = $this->createMock(Config::class);
+        $this->config->method('getPublicKey')->willReturn(null);
 
         $this->expectException(LocalizedException::class);
 
-        $provider->getByOrderId(self::ORDER_ID);
+        $this->providerFor($this->order, $this->builders)->getByOrderId(self::ORDER_ID);
     }
 
     /**
-     * Provider that loads the given order.
+     * Provider that loads the given order and builds parameters with the real composite of the given builders.
      *
      * @param Order $order
+     * @param BuilderInterface[] $builders
      * @return CheckoutFormProvider
      */
-    private function providerFor(Order $order): CheckoutFormProvider
+    private function providerFor(Order $order, array $builders): CheckoutFormProvider
     {
         $orderRepository = $this->createMock(OrderRepositoryInterface::class);
-        $orderRepository->method('get')->willReturn($order);
+        $orderRepository->method('get')->with(self::ORDER_ID)->willReturn($order);
+        $formFactory = $this->createMock(CheckoutFormInterfaceFactory::class);
+        $formFactory->method('create')->willReturnCallback(fn () => new CheckoutForm());
+        $tmapFactory = $this->createMock(TMapFactory::class);
+        $tmapFactory->method('create')->willReturn(new \ArrayIterator($builders));
+        $paymentDataObjectFactory = $this->createMock(PaymentDataObjectFactoryInterface::class);
+        $paymentDataObjectFactory->method('create')->willReturnCallback(
+            fn (Payment $payment) => new PaymentDataObject($this->createMock(OrderAdapterInterface::class), $payment)
+        );
 
         return new CheckoutFormProvider(
             $orderRepository,
             $this->config,
             $this->signature,
-            $this->createMock(CheckoutFormInterfaceFactory::class),
-            $this->createMock(ScopeConfigInterface::class),
-            $this->createMock(StoreManagerInterface::class),
-            $this->createMock(UrlInterface::class),
-            $this->createMock(LoggerInterface::class)
+            $formFactory,
+            new BuilderComposite($tmapFactory, $builders),
+            $paymentDataObjectFactory,
+            $this->logger
         );
     }
 }

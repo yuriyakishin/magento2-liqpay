@@ -4,4 +4,10 @@
     <event name="payment_method_is_active">
         <observer name="yu_liqpay_availability" instance="Yu\LiqPay\Observer\PaymentMethodAvailability"/>
     </event>
+    <event name="sales_order_payment_capture">
+        <observer name="yu_liqpay_remember_capture_invoice" instance="Yu\LiqPay\Observer\RememberCaptureInvoice"/>
+    </event>
+    <event name="sales_order_save_commit_after">
+        <observer name="yu_liqpay_release_order_lock" instance="Yu\LiqPay\Observer\ReleaseOrderLock"/>
+    </event>
 </config>

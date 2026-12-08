@@ -55,6 +55,12 @@
                     <comment>Keep SHA3-256 unless LiqPay support asks for SHA-1.</comment>
                     <source_model>Yu\LiqPay\Model\Config\Source\SignatureAlgorithm</source_model>
                 </field>
+                <field id="payment_action" translate="label comment" type="select" sortOrder="65"
+                       showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>Payment Action</label>
+                    <comment>"Block funds": LiqPay blocks the amount on the customer's card; it is charged when you create an invoice with "Capture Online" and released when you cancel the order. Charge within 7 days: then the card's bank may release the block. Applies to new orders.</comment>
+                    <source_model>Yu\LiqPay\Model\Config\Source\PaymentAction</source_model>
+                </field>
                 <field id="paytypes" translate="label comment" type="multiselect" sortOrder="70"
                        showInDefault="1" showInWebsite="1" canRestore="1">
                     <label>Payment Types</label>

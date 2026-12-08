@@ -19,7 +19,10 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Yu\LiqPay\Model\Config;
 use Yu\LiqPay\Model\Data\LiqPayPayment;
+use Yu\LiqPay\Model\Hold\HoldProcessor;
+use Yu\LiqPay\Model\OrderLock;
 use Yu\LiqPay\Model\PaymentInfo;
+use Yu\LiqPay\Model\PaymentMatcher;
 use Yu\LiqPay\Model\PaymentProcessor;
 
 class PaymentProcessorTest extends TestCase
@@ -34,6 +37,7 @@ class PaymentProcessorTest extends TestCase
     private TransactionManagerInterface&MockObject $transactionManager;
     private OrderSender&MockObject $orderSender;
     private LoggerInterface&MockObject $logger;
+    private HoldProcessor&MockObject $holdProcessor;
     private PaymentProcessor $processor;
     /** @var array<string, mixed> */
     private array $paymentInfo = [PaymentInfo::SANDBOX => false];
@@ -87,14 +91,8 @@ class PaymentProcessorTest extends TestCase
         $this->orderSender = $this->createMock(OrderSender::class);
         $this->logger = $this->createMock(LoggerInterface::class);
 
-        $this->processor = new PaymentProcessor(
-            $this->orderRepository,
-            $this->orderCollectionFactory,
-            $this->lockManager,
-            $this->transactionManager,
-            $this->orderSender,
-            $this->logger
-        );
+        $this->holdProcessor = $this->createMock(HoldProcessor::class);
+        $this->processor = $this->processorWith($this->lockManager);
     }
 
     public function testSuccessCreatesInvoiceInBaseCurrency(): void
@@ -239,14 +237,7 @@ class PaymentProcessorTest extends TestCase
         $lockManager = $this->createMock(LockManagerInterface::class);
         $lockManager->method('lock')->willReturn(false);
         $this->orderCollectionFactory->expects($this->never())->method('create');
-        $processor = new PaymentProcessor(
-            $this->orderRepository,
-            $this->orderCollectionFactory,
-            $lockManager,
-            $this->transactionManager,
-            $this->orderSender,
-            $this->logger
-        );
+        $processor = $this->processorWith($lockManager);
 
         $this->expectException(LocalizedException::class);
 
@@ -291,14 +282,7 @@ class PaymentProcessorTest extends TestCase
         $lockManager = $this->createMock(LockManagerInterface::class);
         $lockManager->method('lock')->willReturn(false);
         $this->order->expects($this->never())->method('cancel');
-        $processor = new PaymentProcessor(
-            $this->orderRepository,
-            $this->orderCollectionFactory,
-            $lockManager,
-            $this->transactionManager,
-            $this->orderSender,
-            $this->logger
-        );
+        $processor = $this->processorWith($lockManager);
 
         $this->assertFalse($processor->cancelUnpaid(self::ORDER_ID, 'Returned without paying.'));
     }
@@ -320,5 +304,52 @@ class PaymentProcessorTest extends TestCase
             ->setAmount($amount)
             ->setCurrency($currency)
             ->setAction('pay');
+    }
+
+    public function testHoldPaymentGoesToHoldProcessor(): void
+    {
+        $this->paymentInfo[PaymentInfo::HOLD] = true;
+        $this->holdProcessor->expects($this->once())->method('apply')->willReturn(true);
+        $this->payment->expects($this->never())->method('registerCaptureNotification');
+
+        $this->processor->process(self::ORDER_ID, $this->liqPay('hold_wait'));
+
+        $this->assertSame([], $this->comments);
+    }
+
+    public function testHoldStatusNotHandledFallsBackToOneStepRules(): void
+    {
+        $this->paymentInfo[PaymentInfo::HOLD] = true;
+        $this->holdProcessor->method('apply')->willReturn(false);
+        $this->payment->expects($this->once())->method('registerCaptureNotification')->with(25.0);
+
+        $this->processor->process(self::ORDER_ID, $this->liqPay('success'));
+    }
+
+    public function testOneStepPaymentSkipsHoldProcessor(): void
+    {
+        $this->holdProcessor->expects($this->never())->method('apply');
+
+        $this->processor->process(self::ORDER_ID, $this->liqPay('success'));
+    }
+
+    /**
+     * Processor using the given lock manager.
+     *
+     * @param LockManagerInterface $lockManager
+     * @return PaymentProcessor
+     */
+    private function processorWith(LockManagerInterface $lockManager): PaymentProcessor
+    {
+        return new PaymentProcessor(
+            $this->orderRepository,
+            $this->orderCollectionFactory,
+            new OrderLock($lockManager),
+            $this->transactionManager,
+            $this->orderSender,
+            new PaymentMatcher(),
+            $this->holdProcessor,
+            $this->logger
+        );
     }
 }

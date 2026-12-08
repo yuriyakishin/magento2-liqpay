@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Yu\LiqPay\Model;
 
 use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Sales\Api\Data\OrderPaymentInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\Order;
 use Psr\Log\LoggerInterface;
@@ -26,6 +27,8 @@ class ReturnProcessor
     public const RESULT_CANCELED = 'canceled';
     // the customer paid an order that is already canceled: do not invite them to pay again
     public const RESULT_PAID_AFTER_CANCEL = 'paid_after_cancel';
+    // the funds were blocked for an order already canceled: they are released, the customer may order again
+    public const RESULT_BLOCKED_AFTER_CANCEL = 'blocked_after_cancel';
 
     // final statuses after which the customer has left LiqPay without paying
     private const UNPAID_STATUSES = [LiqPayStatus::FAILURE, LiqPayStatus::ERROR];
@@ -68,9 +71,7 @@ class ReturnProcessor
             // the state returned is read inside the lock, not from the copy loaded above
             $state = $this->paymentProcessor->process($orderId, $liqPayPayment);
             if ($state === Order::STATE_CANCELED) {
-                return LiqPayStatus::isPaid($liqPayPayment->getStatus(), $sandboxKeys)
-                    ? self::RESULT_PAID_AFTER_CANCEL
-                    : self::RESULT_CANCELED;
+                return $this->canceledResult($liqPayPayment->getStatus(), $sandboxKeys, $payment);
             }
             if ($state !== Order::STATE_PENDING_PAYMENT) {
                 return self::RESULT_SUCCESS;
@@ -91,6 +92,24 @@ class ReturnProcessor
         }
 
         return self::RESULT_PENDING;
+    }
+
+    /**
+     * What to tell the customer whose order is canceled.
+     *
+     * @param string $status LiqPay status
+     * @param bool $sandboxKeys
+     * @param OrderPaymentInterface $payment
+     * @return string
+     */
+    private function canceledResult(string $status, bool $sandboxKeys, OrderPaymentInterface $payment): string
+    {
+        // a two-step payment's "sandbox" status is a block, not a charge
+        if ($payment->getAdditionalInformation(PaymentInfo::HOLD) && LiqPayStatus::isHeld($status, $sandboxKeys)) {
+            return self::RESULT_BLOCKED_AFTER_CANCEL;
+        }
+
+        return LiqPayStatus::isPaid($status, $sandboxKeys) ? self::RESULT_PAID_AFTER_CANCEL : self::RESULT_CANCELED;
     }
 
     /**

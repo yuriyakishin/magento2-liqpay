@@ -29,13 +29,17 @@ class ReturnProcessorTest extends TestCase
     private string $loadedState = Order::STATE_PENDING_PAYMENT;
     private string $method = Config::METHOD_CODE;
     private bool $sandboxKeys = true;
+    private bool $hold = false;
 
     protected function setUp(): void
     {
         $payment = $this->createMock(Payment::class);
         $payment->method('getMethod')->willReturnCallback(fn () => $this->method);
         $payment->method('getAdditionalInformation')
-            ->willReturnCallback(fn (string $key) => $key === PaymentInfo::SANDBOX ? $this->sandboxKeys : null);
+            ->willReturnCallback(fn (string $key) => [
+                PaymentInfo::SANDBOX => $this->sandboxKeys,
+                PaymentInfo::HOLD => $this->hold,
+            ][$key] ?? null);
 
         $order = $this->createMock(Order::class);
         $order->method('getPayment')->willReturn($payment);
@@ -184,6 +188,43 @@ class ReturnProcessorTest extends TestCase
         $this->paymentProcessor->method('process')->willReturn(Order::STATE_CANCELED);
 
         $this->assertSame(ReturnProcessor::RESULT_CANCELED, $this->returnProcessor->process(self::ORDER_ID));
+    }
+
+    public function testBlockedFundsShowSuccess(): void
+    {
+        $this->hold = true;
+        $this->httpClient->method('status')->willReturn($this->liqPay('hold_wait'));
+        $this->paymentProcessor->method('process')->willReturn(Order::STATE_PROCESSING);
+
+        $this->assertSame(ReturnProcessor::RESULT_SUCCESS, $this->returnProcessor->process(self::ORDER_ID));
+    }
+
+    /**
+     * @dataProvider blockStatuses
+     * @param string $status
+     */
+    public function testFundsBlockedForCanceledOrderAreReported(string $status): void
+    {
+        $this->hold = true;
+        $this->loadedState = Order::STATE_CANCELED;
+        $this->httpClient->method('status')->willReturn($this->liqPay($status));
+        // the processor releases the block
+        $this->paymentProcessor->expects($this->once())->method('process')->willReturn(Order::STATE_CANCELED);
+
+        $this->assertSame(
+            ReturnProcessor::RESULT_BLOCKED_AFTER_CANCEL,
+            $this->returnProcessor->process(self::ORDER_ID)
+        );
+    }
+
+    /**
+     * Statuses of blocked funds; "sandbox" counts with the sandbox keys.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function blockStatuses(): array
+    {
+        return ['blocked' => ['hold_wait'], 'sandbox block' => ['sandbox']];
     }
 
     public function testOtherMethodIsNotTouched(): void

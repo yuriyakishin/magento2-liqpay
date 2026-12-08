@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Yu\LiqPay\Test\Unit\Cron;
 
+use Magento\Framework\Stdlib\DateTime\DateTime;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\Order;
 use Magento\Sales\Model\Order\Payment;
@@ -26,6 +27,7 @@ class SyncPendingPaymentsTest extends TestCase
     private HttpClient&MockObject $httpClient;
     private PaymentProcessor&MockObject $paymentProcessor;
     private LoggerInterface&MockObject $logger;
+    private DateTime&MockObject $dateTime;
     private SyncPendingPayments $cron;
     /** @var array<int, Order> */
     private array $orders = [];
@@ -39,6 +41,8 @@ class SyncPendingPaymentsTest extends TestCase
         $this->httpClient = $this->createMock(HttpClient::class);
         $this->paymentProcessor = $this->createMock(PaymentProcessor::class);
         $this->logger = $this->createMock(LoggerInterface::class);
+        $this->dateTime = $this->createMock(DateTime::class);
+        $this->dateTime->method('gmtDate')->with('G')->willReturn('13');
 
         $this->cron = new SyncPendingPayments(
             $this->storesConfig,
@@ -46,6 +50,7 @@ class SyncPendingPaymentsTest extends TestCase
             $orderRepository,
             $this->httpClient,
             $this->paymentProcessor,
+            $this->dateTime,
             $this->logger
         );
     }
@@ -160,6 +165,143 @@ class SyncPendingPaymentsTest extends TestCase
         $this->cron->execute();
     }
 
+    public function testFundsBlockedForCanceledOrderAreProcessed(): void
+    {
+        $this->lifetimes([1 => '480']);
+        $this->order(41, '000000041', false, Order::STATE_CANCELED, 'hold_wait', [PaymentInfo::HOLD => true]);
+        $this->pendingOrders->method('getCanceledIds')->willReturn([41]);
+        $liqPay = $this->liqPay('558', 'hold_wait');
+        $this->httpClient->method('status')->willReturn($liqPay);
+        // the processor releases the block, retrying an earlier failure
+        $this->paymentProcessor->expects($this->once())->method('process')->with(41, $liqPay);
+
+        $this->cron->execute();
+    }
+
+    public function testFailedReleaseIsRetriedAfterThePaymentLinkExpired(): void
+    {
+        $this->lifetimes([1 => '480']);
+        $this->order(41, '000000041', false, Order::STATE_CANCELED, 'hold_wait', [PaymentInfo::HOLD => true]);
+        $this->pendingOrders->method('getCanceledIds')->willReturn([]);
+        $this->pendingOrders->expects($this->once())->method('getUnreleasedHoldIds')->with(1, 10)->willReturn([41]);
+        $liqPay = $this->liqPay('558', 'hold_wait');
+        $this->httpClient->method('status')->willReturn($liqPay);
+        $this->paymentProcessor->expects($this->once())->method('process')->with(41, $liqPay);
+
+        $this->cron->execute();
+    }
+
+    public function testOrderFoundTwiceIsCheckedOnce(): void
+    {
+        $this->lifetimes([1 => '480']);
+        $this->order(41, '000000041', false, Order::STATE_CANCELED, 'hold_wait', [PaymentInfo::HOLD => true]);
+        $this->pendingOrders->method('getCanceledIds')->willReturn([41]);
+        $this->pendingOrders->method('getUnreleasedHoldIds')->willReturn([41]);
+        $this->httpClient->expects($this->once())->method('status')->willReturn($this->liqPay('558', 'hold_wait'));
+
+        $this->cron->execute();
+    }
+
+    public function testCanceledHoldOrderNotedAsChargedIsNotAskedAgain(): void
+    {
+        $this->lifetimes([1 => '480']);
+        $this->order(41, '000000041', false, Order::STATE_CANCELED, 'success', [PaymentInfo::HOLD => true]);
+        $this->pendingOrders->method('getCanceledIds')->willReturn([41]);
+        $this->httpClient->expects($this->never())->method('status');
+
+        $this->cron->execute();
+    }
+
+    /**
+     * @dataProvider changesInTheLiqPayAccount
+     * @param string $status
+     */
+    public function testChargeOrReleaseInTheLiqPayAccountIsProcessed(string $status): void
+    {
+        $this->lifetimes([1 => '480']);
+        $this->order(51, '000000051', false, Order::STATE_PROCESSING, 'hold_wait', [PaymentInfo::HOLD => true]);
+        $this->pendingOrders->expects($this->once())->method('getBlockedIds')->with(1, 10, 200, 13)->willReturn([51]);
+        $liqPay = $this->liqPay('559', $status);
+        $this->httpClient->method('status')->willReturn($liqPay);
+        $this->paymentProcessor->expects($this->once())->method('process')->with(51, $liqPay);
+
+        $this->cron->executeBlocked();
+    }
+
+    /**
+     * Statuses after a charge or release in the LiqPay account.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function changesInTheLiqPayAccount(): array
+    {
+        return ['charged' => ['success'], 'released' => ['reversed']];
+    }
+
+    /**
+     * @dataProvider unchangedBlocks
+     * @param string $status
+     * @param bool $sandbox
+     */
+    public function testStillBlockedOrderIsLeftAsItIs(string $status, bool $sandbox): void
+    {
+        $this->lifetimes([1 => '480']);
+        $this->order(51, '000000051', $sandbox, Order::STATE_PROCESSING, 'hold_wait', [PaymentInfo::HOLD => true]);
+        $this->pendingOrders->method('getBlockedIds')->willReturn([51]);
+        $this->httpClient->method('status')->willReturn($this->liqPay('559', $status));
+        $this->paymentProcessor->expects($this->never())->method('process');
+
+        $this->cron->executeBlocked();
+    }
+
+    /**
+     * Statuses that leave a blocked order unchanged.
+     *
+     * @return array<string, array{string, bool}>
+     */
+    public static function unchangedBlocks(): array
+    {
+        return [
+            'blocked' => ['hold_wait', false],
+            'sandbox block' => ['sandbox', true],
+            'unexpected status' => ['failure', false],
+        ];
+    }
+
+    public function testBlockedCheckDoesNotAskPendingOrders(): void
+    {
+        $this->lifetimes([1 => '480']);
+        $this->pendingOrders->method('getBlockedIds')->willReturn([]);
+        $this->pendingOrders->expects($this->never())->method('getIds');
+        $this->httpClient->expects($this->never())->method('status');
+
+        $this->cron->executeBlocked();
+    }
+
+    public function testReleasedBlockOfCanceledOrderIsNotAskedAgain(): void
+    {
+        $this->lifetimes([1 => '480']);
+        $this->order(41, '000000041', false, Order::STATE_CANCELED, 'hold_wait', [
+            PaymentInfo::HOLD => true,
+            PaymentInfo::HOLD_RELEASED => true,
+        ]);
+        $this->pendingOrders->method('getCanceledIds')->willReturn([41]);
+        $this->httpClient->expects($this->never())->method('status');
+
+        $this->cron->execute();
+    }
+
+    public function testBlockStatusOfOneStepCanceledOrderIsIgnored(): void
+    {
+        $this->lifetimes([1 => '480']);
+        $this->order(41, '000000041', false, Order::STATE_CANCELED);
+        $this->pendingOrders->method('getCanceledIds')->willReturn([41]);
+        $this->httpClient->method('status')->willReturn($this->liqPay('558', 'hold_wait'));
+        $this->paymentProcessor->expects($this->never())->method('process');
+
+        $this->cron->execute();
+    }
+
     /**
      * Pending order lifetime per store, as core config returns it.
      *
@@ -181,6 +323,7 @@ class SyncPendingPaymentsTest extends TestCase
      * @param bool $sandbox
      * @param string $state
      * @param string|null $noted Last LiqPay status noted on the order
+     * @param array<string, mixed> $info Other payment additional information
      * @return void
      */
     private function order(
@@ -188,12 +331,12 @@ class SyncPendingPaymentsTest extends TestCase
         string $incrementId,
         bool $sandbox,
         string $state = Order::STATE_PENDING_PAYMENT,
-        ?string $noted = null
+        ?string $noted = null,
+        array $info = []
     ): void {
+        $info += [PaymentInfo::SANDBOX => $sandbox, PaymentInfo::STATUS => $noted];
         $payment = $this->createMock(Payment::class);
-        $payment->method('getAdditionalInformation')->willReturnCallback(
-            fn (string $key) => [PaymentInfo::SANDBOX => $sandbox, PaymentInfo::STATUS => $noted][$key] ?? null
-        );
+        $payment->method('getAdditionalInformation')->willReturnCallback(fn (string $key) => $info[$key] ?? null);
         $order = $this->createMock(Order::class);
         $order->method('getPayment')->willReturn($payment);
         $order->method('getIncrementId')->willReturn($incrementId);

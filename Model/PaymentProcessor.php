@@ -6,7 +6,6 @@ namespace Yu\LiqPay\Model;
 
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
-use Magento\Framework\Lock\LockManagerInterface;
 use Magento\Framework\Phrase;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\Order;
@@ -16,21 +15,21 @@ use Magento\Sales\Model\Order\Payment\Transaction\ManagerInterface as Transactio
 use Magento\Sales\Model\ResourceModel\Order\CollectionFactory as OrderCollectionFactory;
 use Psr\Log\LoggerInterface;
 use Yu\LiqPay\Api\Data\LiqPayPaymentInterface;
+use Yu\LiqPay\Model\Hold\HoldProcessor;
 
 /**
  * Applies a payment status reported by LiqPay to its order. Safe to call again with the same payment.
  */
 class PaymentProcessor
 {
-    private const LOCK_PREFIX = 'yu_liqpay_order_';
-    private const LOCK_TIMEOUT = 10;
-
     public function __construct(
         private readonly OrderRepositoryInterface $orderRepository,
         private readonly OrderCollectionFactory $orderCollectionFactory,
-        private readonly LockManagerInterface $lockManager,
+        private readonly OrderLock $orderLock,
         private readonly TransactionManagerInterface $transactionManager,
         private readonly OrderSender $orderSender,
+        private readonly PaymentMatcher $paymentMatcher,
+        private readonly HoldProcessor $holdProcessor,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -46,8 +45,7 @@ class PaymentProcessor
      */
     public function process(int $orderId, LiqPayPaymentInterface $liqPayPayment): string
     {
-        $lockName = self::LOCK_PREFIX . $orderId;
-        if (!$this->lockManager->lock($lockName, self::LOCK_TIMEOUT)) {
+        if (!$this->orderLock->lock($orderId)) {
             throw new LocalizedException(__('The order is being processed. Please try again later.'));
         }
         try {
@@ -59,7 +57,7 @@ class PaymentProcessor
 
             return (string)$order->getState();
         } finally {
-            $this->lockManager->unlock($lockName);
+            $this->orderLock->unlock($orderId);
         }
     }
 
@@ -75,8 +73,7 @@ class PaymentProcessor
      */
     public function cancelUnpaid(int $orderId, string $comment): bool
     {
-        $lockName = self::LOCK_PREFIX . $orderId;
-        if (!$this->lockManager->lock($lockName, self::LOCK_TIMEOUT)) {
+        if (!$this->orderLock->lock($orderId)) {
             return false;
         }
         try {
@@ -90,7 +87,7 @@ class PaymentProcessor
 
             return true;
         } finally {
-            $this->lockManager->unlock($lockName);
+            $this->orderLock->unlock($orderId);
         }
     }
 
@@ -126,6 +123,11 @@ class PaymentProcessor
      */
     private function apply(Order $order, Payment $payment, LiqPayPaymentInterface $liqPayPayment): void
     {
+        if ($payment->getAdditionalInformation(PaymentInfo::HOLD)
+            && $this->holdProcessor->apply($order, $payment, $liqPayPayment)
+        ) {
+            return;
+        }
         $status = $liqPayPayment->getStatus();
         $sandboxKeys = (bool)$payment->getAdditionalInformation(PaymentInfo::SANDBOX);
         if (LiqPayStatus::isPaid($status, $sandboxKeys)) {
@@ -195,7 +197,7 @@ class PaymentProcessor
             $this->logger->info('LiqPay payment for an order not awaiting payment.', $this->context($order));
             return;
         }
-        if (!$this->matchesOrder($order, $liqPayPayment)) {
+        if (!$this->paymentMatcher->matchesOrder($order, $liqPayPayment)) {
             if ($alreadyNoted) {
                 return;
             }
@@ -229,19 +231,6 @@ class PaymentProcessor
                 $this->logger->error('Order email failed: ' . $e->getMessage(), $this->context($order));
             }
         }
-    }
-
-    /**
-     * Whether LiqPay was paid the order total in the order currency.
-     *
-     * @param Order $order
-     * @param LiqPayPaymentInterface $liqPayPayment
-     * @return bool
-     */
-    private function matchesOrder(Order $order, LiqPayPaymentInterface $liqPayPayment): bool
-    {
-        return $liqPayPayment->getCurrency() === $order->getOrderCurrencyCode()
-            && abs(round($liqPayPayment->getAmount(), 2) - round((float)$order->getGrandTotal(), 2)) < 0.005;
     }
 
     /**

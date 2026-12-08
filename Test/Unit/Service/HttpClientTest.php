@@ -130,6 +130,76 @@ class HttpClientTest extends TestCase
         $this->assertSame('error', $payment->getStatus());
     }
 
+    public function testHoldCompletionChargesWithSignedRequest(): void
+    {
+        $this->respond(['result' => 'ok', 'status' => 'success', 'payment_id' => 77, 'amount' => 600]);
+
+        $payment = $this->httpClient->holdCompletion(
+            ['order_id' => '100', 'amount' => 600.0, 'rro_info' => ['delivery_emails' => ['a@example.com']]],
+            self::STORE_ID,
+            false
+        );
+
+        $this->assertSame(Config::API_URL, $this->postedUrl);
+        $this->assertSame([
+            'version' => 7,
+            'public_key' => self::PUBLIC_KEY,
+            'order_id' => '100',
+            'amount' => 600,
+            'rro_info' => ['delivery_emails' => ['a@example.com']],
+            'action' => 'hold_completion',
+        ], $this->signature->decode($this->posted['data']));
+        $this->assertSame('success', $payment->getStatus());
+    }
+
+    public function testHoldCompletionActionCannotBeChanged(): void
+    {
+        $this->respond(['result' => 'ok', 'status' => 'success', 'payment_id' => 77]);
+
+        $this->httpClient->holdCompletion(
+            ['order_id' => '100', 'amount' => 1.0, 'action' => 'refund'],
+            self::STORE_ID,
+            false
+        );
+
+        $this->assertSame('hold_completion', $this->signature->decode($this->posted['data'])['action']);
+    }
+
+    /**
+     * @dataProvider refusedCharges
+     * @param array<string, mixed> $response
+     */
+    public function testRefusedHoldCompletionIsAnException(array $response): void
+    {
+        $this->respond($response);
+
+        $this->expectException(LiqPayException::class);
+
+        $this->httpClient->holdCompletion(['order_id' => '100', 'amount' => 1.0], self::STORE_ID, false);
+    }
+
+    /**
+     * LiqPay answers that did not charge the funds.
+     *
+     * @return array<string, array{array<string, mixed>}>
+     */
+    public static function refusedCharges(): array
+    {
+        return [
+            'error result' => [['result' => 'error', 'err_description' => 'Not allowed']],
+            'failure status' => [['result' => 'ok', 'status' => 'failure']],
+        ];
+    }
+
+    public function testHoldCompletionNeedsOrderAndAmount(): void
+    {
+        $this->client->expects($this->never())->method('post');
+
+        $this->expectException(LiqPayException::class);
+
+        $this->httpClient->holdCompletion(['order_id' => '100'], self::STORE_ID, false);
+    }
+
     public function testResponsesAreNotLoggedWithoutDebug(): void
     {
         $this->config->method('isDebug')->willReturn(false);

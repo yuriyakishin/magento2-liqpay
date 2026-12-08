@@ -61,3 +61,22 @@ Maximum Order Total,Максимальна сума замовлення
 Debug,Налагодження
 Logs LiqPay responses and callbacks to var/log/yu_liqpay.log. Connection errors are always logged. Keys and card data are never logged.,Записує відповіді та callback LiqPay у var/log/yu_liqpay.log. Помилки зв'язку записуються завжди. Ключі та дані карток не записуються ніколи.
 Sort Order,Порядок сортування
+The order was canceled before your payment was confirmed. Nothing was charged: the blocked amount will be released. You can place the order again.,Замовлення скасовано до підтвердження оплати. Гроші не списано: заблоковану суму буде розблоковано. Ви можете оформити замовлення знову.
+Charge at once,Списати одразу
+"Block funds, charge when an invoice is created","Заблокувати кошти, списати при створенні invoice"
+LiqPay is updating this order. Please try again in a minute.,LiqPay саме оновлює це замовлення. Спробуйте ще раз за хвилину.
+"Only funds blocked in LiqPay can be charged online, once per order. Use ""Capture Offline"".","Онлайн можна списати лише кошти, заблоковані в LiqPay, один раз на замовлення. Використайте ""Capture Offline""."
+LiqPay funds can be charged online from an invoice only.,Кошти LiqPay можна списати онлайн лише з invoice.
+"The LiqPay payment status is ""%1"": the funds are no longer blocked and were not released.","Статус платежу LiqPay — ""%1"": кошти вже не заблоковані, розблокування не виконано."
+"LiqPay blocked %1 %2 (payment ID %3), the order total is %4 %5. The order was not authorized.","LiqPay заблокував %1 %2 (ID платежу %3), сума замовлення — %4 %5. Замовлення не авторизовано."
+"LiqPay blocked %1 %2 (payment ID %3). Charge it by %4: create an invoice with ""Capture Online"". Cancel the order to release the funds.","LiqPay заблокував %1 %2 (ID платежу %3). Спишіть до %4: створіть invoice з ""Capture Online"". Щоб розблокувати кошти, скасуйте замовлення."
+"LiqPay charged %1 %2 of the blocked funds in the LiqPay account (payment ID %3); the order total is %4 %5. Create an invoice for the charged items with ""Capture Offline"".","У кабінеті LiqPay списано %1 %2 із заблокованих коштів (ID платежу %3); сума замовлення — %4 %5. Створіть invoice на списані товари з ""Capture Offline""."
+LiqPay released the blocked funds (payment ID %1). The order can no longer be charged online.,LiqPay розблокував кошти (ID платежу %1). Онлайн списати за цим замовленням більше не можна.
+LiqPay blocked funds after the order was canceled (payment ID %1) and they could not be released: %2 Another attempt is made automatically; otherwise the card's bank releases them in 7-10 days.,"LiqPay заблокував кошти після скасування замовлення (ID платежу %1), розблокувати їх не вдалося: %2 Буде ще спроба автоматично; інакше банк картки розблокує їх за 7–10 днів."
+LiqPay blocked funds after the order was canceled (payment ID %1). The funds were released.,LiqPay заблокував кошти після скасування замовлення (ID платежу %1). Кошти розблоковано.
+The LiqPay charge request has no order or amount.,У запиті на списання LiqPay немає замовлення або суми.
+LiqPay refused to charge the blocked funds: %1,LiqPay відмовив у списанні заблокованих коштів: %1
+Payment Action,Спосіб списання
+"""Block funds"": LiqPay blocks the amount on the customer's card; it is charged when you create an invoice with ""Capture Online"" and released when you cancel the order. Charge within 7 days: then the card's bank may release the block. Applies to new orders.","""Заблокувати кошти"": LiqPay блокує суму на картці покупця; вона списується, коли ви створюєте invoice з ""Capture Online"", і розблоковується, коли ви скасовуєте замовлення. Списуйте протягом 7 днів: потім банк картки може зняти блокування. Діє для нових замовлень."
+"The LiqPay payment status is ""%1"": the funds are no longer blocked and were not charged.","Статус платежу LiqPay — ""%1"": кошти вже не заблоковані, списання не виконано."
+Funds Blocked,Кошти заблоковано

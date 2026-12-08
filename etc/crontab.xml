@@ -5,5 +5,9 @@
         <job name="yu_liqpay_sync_pending_payments" instance="Yu\LiqPay\Cron\SyncPendingPayments" method="execute">
             <schedule>*/10 * * * *</schedule>
         </job>
+        <job name="yu_liqpay_sync_blocked_payments" instance="Yu\LiqPay\Cron\SyncPendingPayments"
+             method="executeBlocked">
+            <schedule>25 * * * *</schedule>
+        </job>
     </group>
 </config>

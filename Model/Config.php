@@ -23,6 +23,11 @@ class Config
     public const SANDBOX_KEY_PREFIX = 'sandbox_';
     // currencies LiqPay accepts without a separate agreement
     public const SUPPORTED_CURRENCIES = ['UAH', 'USD', 'EUR'];
+    // payment_action values: charge at once, or block the funds and charge them from an invoice
+    public const PAYMENT_ACTION_SALE = 'sale';
+    public const PAYMENT_ACTION_AUTHORIZE = 'authorize';
+    // shortest period a card network guarantees the block (Mastercard; Visa is 10 days)
+    public const HOLD_GUARANTEED_DAYS = 7;
 
     public const XML_PATH_ACTIVE = 'payment/yu_liqpay/active';
     public const XML_PATH_PUBLIC_KEY = 'payment/yu_liqpay/public_key';

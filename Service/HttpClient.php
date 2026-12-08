@@ -13,7 +13,7 @@ use Yu\LiqPay\Model\Config;
 use Yu\LiqPay\Model\LiqPayStatus;
 
 /**
- * Server-to-server LiqPay requests: payment status and refund.
+ * Server-to-server LiqPay requests: payment status, refund and charging blocked funds.
  */
 class HttpClient
 {
@@ -81,6 +81,35 @@ class HttpClient
         );
         if (($response['result'] ?? null) !== self::RESULT_OK) {
             throw new LiqPayException(__('LiqPay refused the refund: %1', $this->errorText($response)));
+        }
+
+        return $this->paymentMapper->fromArray($response);
+    }
+
+    /**
+     * Charge funds blocked by a two-step payment, fully or partly; LiqPay releases the rest.
+     *
+     * @param array<string, mixed> $params Request parameters from the capture builders; "order_id" and "amount"
+     *     are required, "action" is always hold_completion
+     * @param int $storeId Store of the order, for its keys
+     * @param bool $sandbox Whether the payment was made with the sandbox keys
+     * @return LiqPayPaymentInterface
+     * @throws LiqPayException
+     */
+    public function holdCompletion(array $params, int $storeId, bool $sandbox): LiqPayPaymentInterface
+    {
+        if (!isset($params['order_id'], $params['amount'])) {
+            throw new LiqPayException(__('The LiqPay charge request has no order or amount.'));
+        }
+        $params['action'] = 'hold_completion';
+        $response = $this->request($params, $storeId, $sandbox);
+        $status = $response['status'] ?? null;
+        if (($response['result'] ?? null) !== self::RESULT_OK
+            || in_array($status, [LiqPayStatus::FAILURE, LiqPayStatus::ERROR], true)
+        ) {
+            throw new LiqPayException(
+                __('LiqPay refused to charge the blocked funds: %1', $this->errorText($response))
+            );
         }
 
         return $this->paymentMapper->fromArray($response);

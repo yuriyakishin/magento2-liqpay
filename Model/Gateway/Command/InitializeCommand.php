@@ -23,7 +23,7 @@ class InitializeCommand implements CommandInterface
     }
 
     /**
-     * Set the initial order state and remember which key pair the payment uses.
+     * Set the initial order state and remember the key pair and payment action the payment uses.
      *
      * @param array<string, mixed> $commandSubject
      * @return null
@@ -38,6 +38,11 @@ class InitializeCommand implements CommandInterface
             $payment->setAdditionalInformation(
                 PaymentInfo::SANDBOX,
                 $this->config->isSandbox((int)$order->getStoreId())
+            );
+            // remembered per payment: changing the setting must not affect orders already awaiting payment
+            $payment->setAdditionalInformation(
+                PaymentInfo::HOLD,
+                ($commandSubject['paymentAction'] ?? null) === Config::PAYMENT_ACTION_AUTHORIZE
             );
         }
 

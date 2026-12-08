@@ -83,6 +83,14 @@ class ReturnAction implements HttpGetActionInterface, HttpPostActionInterface, C
                 $this->checkoutSession->setLastOrderId(null);
                 $this->messageManager->addErrorMessage(__('Payment was not completed. Please try again.'));
                 return $this->redirectFactory->create()->setPath('checkout/cart');
+            case ReturnProcessor::RESULT_BLOCKED_AFTER_CANCEL:
+                $this->checkoutSession->restoreQuote();
+                $this->checkoutSession->setLastOrderId(null);
+                $this->messageManager->addWarningMessage(
+                    __('The order was canceled before your payment was confirmed. Nothing was charged: '
+                        . 'the blocked amount will be released. You can place the order again.')
+                );
+                return $this->redirectFactory->create()->setPath('checkout/cart');
             case ReturnProcessor::RESULT_PAID_AFTER_CANCEL:
                 $this->checkoutSession->setLastOrderId(null);
                 $this->messageManager->addWarningMessage(

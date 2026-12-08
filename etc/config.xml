@@ -12,6 +12,8 @@
                 <can_use_internal>0</can_use_internal>
                 <can_refund>1</can_refund>
                 <can_refund_partial_per_invoice>1</can_refund_partial_per_invoice>
+                <!-- one partial charge of blocked funds; can_capture/can_void/can_cancel come from a value handler -->
+                <can_capture_partial>1</can_capture_partial>
                 <!-- a redirect URL also stops core from sending the order email before payment -->
                 <order_place_redirect_url>liqpay/checkout/redirect</order_place_redirect_url>
                 <active>0</active>

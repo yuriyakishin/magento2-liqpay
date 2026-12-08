@@ -28,6 +28,11 @@
         <arguments>
             <argument name="handlers" xsi:type="array">
                 <item name="default" xsi:type="string">Yu\LiqPay\Model\Gateway\ConfigValueHandler</item>
+                <!-- only funds blocked in LiqPay are charged or released online -->
+                <item name="can_capture" xsi:type="string">Yu\LiqPay\Model\Gateway\Config\HoldOperationHandler</item>
+                <item name="can_void" xsi:type="string">Yu\LiqPay\Model\Gateway\Config\HoldOperationHandler</item>
+                <!-- the adapter runs the "cancel" command of an order cancel only when can_cancel is true -->
+                <item name="can_cancel" xsi:type="string">Yu\LiqPay\Model\Gateway\Config\HoldOperationHandler</item>
             </argument>
         </arguments>
     </virtualType>
@@ -47,6 +52,9 @@
         <arguments>
             <argument name="commands" xsi:type="array">
                 <item name="initialize" xsi:type="string">Yu\LiqPay\Model\Gateway\Command\InitializeCommand</item>
+                <item name="capture" xsi:type="string">Yu\LiqPay\Model\Gateway\Command\CaptureCommand</item>
+                <item name="void" xsi:type="string">Yu\LiqPay\Model\Gateway\Command\VoidCommand</item>
+                <item name="cancel" xsi:type="string">Yu\LiqPay\Model\Gateway\Command\VoidCommand</item>
                 <item name="refund" xsi:type="string">Yu\LiqPay\Model\Gateway\Command\RefundCommand</item>
             </argument>
         </arguments>
@@ -71,8 +79,46 @@
     <preference for="Yu\LiqPay\Api\CheckoutFormProviderInterface" type="Yu\LiqPay\Model\CheckoutFormProvider"/>
     <preference for="Yu\LiqPay\Api\Data\CheckoutFormInterface" type="Yu\LiqPay\Model\Data\CheckoutForm"/>
 
+    <!-- parameters of the LiqPay checkout request; other modules add or replace items here -->
+    <virtualType name="Yu\LiqPay\Model\Gateway\Request\CheckoutBuilder"
+                 type="Magento\Payment\Gateway\Request\BuilderComposite">
+        <arguments>
+            <argument name="builders" xsi:type="array">
+                <item name="payment" xsi:type="string">Yu\LiqPay\Model\Gateway\Request\PaymentDataBuilder</item>
+                <item name="language" xsi:type="string">Yu\LiqPay\Model\Gateway\Request\LanguageBuilder</item>
+                <item name="urls" xsi:type="string">Yu\LiqPay\Model\Gateway\Request\UrlsBuilder</item>
+                <item name="expired_date" xsi:type="string">Yu\LiqPay\Model\Gateway\Request\ExpiredDateBuilder</item>
+                <item name="paytypes" xsi:type="string">Yu\LiqPay\Model\Gateway\Request\PayTypesBuilder</item>
+                <item name="sandbox" xsi:type="string">Yu\LiqPay\Model\Gateway\Request\SandboxBuilder</item>
+            </argument>
+        </arguments>
+    </virtualType>
+
+    <!-- parameters of the hold_completion request that charges blocked funds; other modules add items here -->
+    <virtualType name="Yu\LiqPay\Model\Gateway\Request\CaptureBuilder"
+                 type="Magento\Payment\Gateway\Request\BuilderComposite">
+        <arguments>
+            <argument name="builders" xsi:type="array">
+                <item name="capture" xsi:type="string">Yu\LiqPay\Model\Gateway\Request\CaptureDataBuilder</item>
+            </argument>
+        </arguments>
+    </virtualType>
+
+    <type name="Yu\LiqPay\Model\Gateway\Command\CaptureCommand">
+        <arguments>
+            <argument name="requestBuilder" xsi:type="object">Yu\LiqPay\Model\Gateway\Request\CaptureBuilder</argument>
+        </arguments>
+    </type>
+
+    <type name="Yu\LiqPay\Model\Hold\HoldProcessor">
+        <arguments>
+            <argument name="logger" xsi:type="object">Yu\LiqPay\Logger\Logger</argument>
+        </arguments>
+    </type>
+
     <type name="Yu\LiqPay\Model\CheckoutFormProvider">
         <arguments>
+            <argument name="requestBuilder" xsi:type="object">Yu\LiqPay\Model\Gateway\Request\CheckoutBuilder</argument>
             <argument name="logger" xsi:type="object">Yu\LiqPay\Logger\Logger</argument>
         </arguments>
     </type>
