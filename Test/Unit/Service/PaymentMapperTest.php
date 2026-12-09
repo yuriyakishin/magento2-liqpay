@@ -43,6 +43,13 @@ class PaymentMapperTest extends TestCase
         $this->assertSame('Limit exceeded', $payment->getErrDescription());
     }
 
+    public function testKeepsTheWholeResponse(): void
+    {
+        $data = ['order_id' => '000000123', 'status' => 'success', 'receipt' => ['number' => 'R-1']];
+
+        $this->assertSame($data, $this->mapper->fromArray($data)->getRawData());
+    }
+
     public function testMissingFieldsGiveDefaults(): void
     {
         $payment = $this->mapper->fromArray(['status' => 'error']);

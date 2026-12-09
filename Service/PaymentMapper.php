@@ -18,7 +18,7 @@ class PaymentMapper
     }
 
     /**
-     * Build a payment from LiqPay fields; unknown or non-scalar values are ignored.
+     * Build a payment from LiqPay fields; non-scalar values of known fields are ignored, all fields stay raw.
      *
      * @param array<string, mixed> $data
      * @return LiqPayPaymentInterface
@@ -33,7 +33,8 @@ class PaymentMapper
             ->setCurrency((string)$this->scalar($data, 'currency'))
             ->setAction((string)$this->scalar($data, 'action'))
             ->setErrCode($this->scalar($data, 'err_code'))
-            ->setErrDescription($this->scalar($data, 'err_description'));
+            ->setErrDescription($this->scalar($data, 'err_description'))
+            ->setRawData($data);
 
         return $payment;
     }

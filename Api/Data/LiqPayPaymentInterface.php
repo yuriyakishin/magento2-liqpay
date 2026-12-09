@@ -144,4 +144,19 @@ interface LiqPayPaymentInterface
      * @return bool
      */
     public function isFinal(): bool;
+
+    /**
+     * Every field of the LiqPay callback or response, including the ones this object has no getter for.
+     *
+     * @return mixed[] Field name => value, as LiqPay sent it
+     */
+    public function getRawData(): array;
+
+    /**
+     * Set every field of the LiqPay callback or response.
+     *
+     * @param mixed[] $rawData Field name => value, as LiqPay sent it
+     * @return $this
+     */
+    public function setRawData(array $rawData): self;
 }

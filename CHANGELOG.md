@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.1.1]
+
+### Added
+- `yu_liqpay_payment_processed` event after a LiqPay status is applied to an order (callback, customer return,
+  cron), with `order` and `liqpay_payment`. Observer errors are logged and do not fail the callback.
+- `LiqPayPaymentInterface::getRawData()` / `setRawData()`: every field of the LiqPay callback or response.
+
+### Changed
+- `LiqPayPaymentInterface` has two new methods; custom implementations of it must add them.
+
 ## [1.1.0]
 
 ### Added

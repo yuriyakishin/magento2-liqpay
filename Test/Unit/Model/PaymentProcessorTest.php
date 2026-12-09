@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Yu\LiqPay\Test\Unit\Model;
 
+use Magento\Framework\Event\ManagerInterface as EventManagerInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Lock\LockManagerInterface;
 use Magento\Sales\Api\Data\OrderStatusHistoryInterface;
@@ -38,6 +39,7 @@ class PaymentProcessorTest extends TestCase
     private OrderSender&MockObject $orderSender;
     private LoggerInterface&MockObject $logger;
     private HoldProcessor&MockObject $holdProcessor;
+    private EventManagerInterface&MockObject $eventManager;
     private PaymentProcessor $processor;
     /** @var array<string, mixed> */
     private array $paymentInfo = [PaymentInfo::SANDBOX => false];
@@ -92,6 +94,7 @@ class PaymentProcessorTest extends TestCase
         $this->logger = $this->createMock(LoggerInterface::class);
 
         $this->holdProcessor = $this->createMock(HoldProcessor::class);
+        $this->eventManager = $this->createMock(EventManagerInterface::class);
         $this->processor = $this->processorWith($this->lockManager);
     }
 
@@ -224,6 +227,35 @@ class PaymentProcessorTest extends TestCase
         $this->assertStringContainsString('processing', $this->comments[0]);
     }
 
+    public function testProcessedPaymentIsAnnounced(): void
+    {
+        $liqPay = $this->liqPay('success');
+        $this->eventManager->expects($this->once())->method('dispatch')
+            ->with(PaymentProcessor::EVENT_PROCESSED, ['order' => $this->order, 'liqpay_payment' => $liqPay]);
+
+        $this->processor->process(self::ORDER_ID, $liqPay);
+    }
+
+    public function testFailingObserverDoesNotBreakProcessing(): void
+    {
+        $this->eventManager->method('dispatch')->willThrowException(new \RuntimeException('Observer bug'));
+        $this->logger->expects($this->once())->method('error');
+        $this->lockManager->expects($this->once())->method('unlock');
+
+        $this->assertSame(
+            Order::STATE_PENDING_PAYMENT,
+            $this->processor->process(self::ORDER_ID, $this->liqPay('failure'))
+        );
+    }
+
+    public function testOtherMethodIsNotAnnounced(): void
+    {
+        $this->paymentMethod = 'checkmo';
+        $this->eventManager->expects($this->never())->method('dispatch');
+
+        $this->processor->process(self::ORDER_ID, $this->liqPay('success'));
+    }
+
     public function testOtherMethodIsIgnored(): void
     {
         $this->paymentMethod = 'checkmo';
@@ -349,7 +381,8 @@ class PaymentProcessorTest extends TestCase
             $this->orderSender,
             new PaymentMatcher(),
             $this->holdProcessor,
-            $this->logger
+            $this->logger,
+            $this->eventManager
         );
     }
 }

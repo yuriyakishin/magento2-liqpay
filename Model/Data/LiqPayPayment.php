@@ -17,6 +17,7 @@ class LiqPayPayment implements LiqPayPaymentInterface
     private string $action = '';
     private ?string $errCode = null;
     private ?string $errDescription = null;
+    private array $rawData = [];
 
     /**
      * @inheritdoc
@@ -160,5 +161,22 @@ class LiqPayPayment implements LiqPayPaymentInterface
     public function isFinal(): bool
     {
         return in_array($this->status, LiqPayStatus::FINAL, true);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function getRawData(): array
+    {
+        return $this->rawData;
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function setRawData(array $rawData): self
+    {
+        $this->rawData = $rawData;
+        return $this;
     }
 }

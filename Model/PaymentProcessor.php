@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Yu\LiqPay\Model;
 
+use Magento\Framework\Event\ManagerInterface as EventManagerInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Phrase;
@@ -19,9 +20,14 @@ use Yu\LiqPay\Model\Hold\HoldProcessor;
 
 /**
  * Applies a payment status reported by LiqPay to its order. Safe to call again with the same payment.
+ *
+ * Announces every applied status with EVENT_PROCESSED, so other modules can read the full LiqPay data.
  */
 class PaymentProcessor
 {
+    // data: "order" and "liqpay_payment"; fired for every callback, return and cron check, repeats included
+    public const EVENT_PROCESSED = 'yu_liqpay_payment_processed';
+
     public function __construct(
         private readonly OrderRepositoryInterface $orderRepository,
         private readonly OrderCollectionFactory $orderCollectionFactory,
@@ -31,6 +37,7 @@ class PaymentProcessor
         private readonly PaymentMatcher $paymentMatcher,
         private readonly HoldProcessor $holdProcessor,
         private readonly LoggerInterface $logger,
+        private readonly EventManagerInterface $eventManager,
     ) {
     }
 
@@ -53,6 +60,7 @@ class PaymentProcessor
             $payment = $order->getPayment();
             if ($payment instanceof Payment && $payment->getMethod() === Config::METHOD_CODE) {
                 $this->apply($order, $payment, $liqPayPayment);
+                $this->announce($order, $liqPayPayment);
             }
 
             return (string)$order->getState();
@@ -111,6 +119,30 @@ class PaymentProcessor
         }
 
         return $order;
+    }
+
+    /**
+     * Tell other modules the status was applied; their errors must not fail the LiqPay callback.
+     *
+     * Runs under the order lock, so observers see the order as the status left it.
+     *
+     * @param Order $order
+     * @param LiqPayPaymentInterface $liqPayPayment
+     * @return void
+     */
+    private function announce(Order $order, LiqPayPaymentInterface $liqPayPayment): void
+    {
+        try {
+            $this->eventManager->dispatch(
+                self::EVENT_PROCESSED,
+                ['order' => $order, 'liqpay_payment' => $liqPayPayment]
+            );
+        } catch (\Throwable $e) {
+            $this->logger->error(
+                'An observer of ' . self::EVENT_PROCESSED . ' failed: ' . $e->getMessage(),
+                $this->context($order, $liqPayPayment) + ['exception' => $e]
+            );
+        }
     }
 
     /**

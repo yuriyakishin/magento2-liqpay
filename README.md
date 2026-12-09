@@ -194,6 +194,27 @@ bin/magento cache:flush
 (`Magento\Sales\Api\Data\InvoiceInterface`, invoice, з якого списують) і `amount` (сума списання у валюті
 замовлення).
 
+## Для розробників: подія після відповіді LiqPay
+
+Коли модуль застосував статус від LiqPay до замовлення (callback, повернення покупця на сайт або перевірка cron),
+він викликає подію `yu_liqpay_payment_processed` з даними:
+
+- `order` — замовлення (`Magento\Sales\Model\Order`) у стані після обробки;
+- `liqpay_payment` — `Yu\LiqPay\Api\Data\LiqPayPaymentInterface`; `getRawData()` повертає всі поля відповіді
+  LiqPay, зокрема ті, для яких немає окремого геттера.
+
+```xml
+<!-- etc/events.xml вашого модуля -->
+<event name="yu_liqpay_payment_processed">
+    <observer name="vendor_module_save_receipt" instance="Vendor\Module\Observer\SaveReceipt"/>
+</event>
+```
+
+- Подія приходить і на повторні callback-и з тим самим статусом: observer має бути готовим отримати те саме двічі.
+- Observer працює, поки замовлення заблоковане модулем; не робіть у ньому довгих запитів.
+- Виняток в observer записується в `var/log/yu_liqpay.log` і не зупиняє обробку оплати.
+- У сирих даних є персональні дані платника: не пишіть їх у лог.
+
 ## Обмеження
 
 - Лише вітрина Luma. Hyvä Checkout і GraphQL — пізніше окремими пакетами.
